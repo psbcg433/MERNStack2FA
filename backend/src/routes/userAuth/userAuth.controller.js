@@ -1,5 +1,8 @@
 import User from "../../models/User.js";
-import passport from "passport";
+import passport from "../../config/passportconfig.js";
+import speakeasy from 'speakeasy';
+import qrCode from 'qrcode'
+import jwt from 'jsonwebtoken'
 
 class UserAuthController {
   static async registerUser(req, res) {
@@ -68,18 +71,105 @@ class UserAuthController {
   }
 
   static async setup2fa(req, res) {
-    // Placeholder for 2FA setup
-    return res.status(501).json({ msg: "2FA setup not implemented yet" });
+    try {
+      console.log("The User requesting is:", req.user)
+      const user = req.user
+      let secret = speakeasy.generateSecret()
+      console.log('The secret generated is', secret)
+      user.twoFactorSecret = secret.base32
+      user.isMfaActive = true
+      await user.save()
+      const url = speakeasy.otpauthURL(
+        {
+          secret: secret.base32,
+          label: user.username,
+          issuer: 'madmonkeyproduction.com',
+          encoding: 'base32'
+        }
+      )
+      console.log(url)
+      const qrcodeimage = await qrCode.toDataURL(url)
+      res.status(200).json(
+        {
+          secret: secret.base32,
+          qrCode: qrcodeimage
+        }
+      )
+    }
+    catch (err) {
+      res.status(500).json(
+        {
+          error: "Error setting up 2FA",
+          message: err.message
+        }
+      )
+    }
   }
 
   static async verify2fa(req, res) {
-    // Placeholder for 2FA verification
-    return res.status(501).json({ msg: "2FA verification not implemented yet" });
+    try {
+
+
+      const { otp } = req.body;
+      const user = req.user;
+
+      if (!otp) {
+        return res.status(400).json({ msg: "2FA token is required" });
+      }
+
+      if (!user.twoFactorSecret || !user.isMfaActive) {
+        return res.status(400).json({ msg: "2FA is not set up for this user" });
+      }
+
+      const verified = speakeasy.totp.verify({
+        secret: user.twoFactorSecret,
+        encoding: "base32",
+        token: otp,
+        window: 1,
+      });
+
+      if (!verified) {
+        return res.status(401).json({ msg: "Invalid 2FA token" });
+      }
+
+
+      // Generate JWT
+      const jwtToken = jwt.sign(
+        { username: user.username, id: user._id },
+        process.env.JWT_SECRET,
+        { expiresIn: "1h" }
+      );
+
+      return res.status(200).json({
+        msg: "2FA verification successful",
+        token: jwtToken,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        msg: "Error verifying 2FA",
+        error: err.message,
+      });
+    }
   }
 
   static async reset2fa(req, res) {
-    // Placeholder for 2FA reset
-    return res.status(501).json({ msg: "2FA reset not implemented yet" });
+    try {
+      const user = req.user;
+      req.twoFactorSecret = ''
+      req.setup2fa = false
+      await user.save()
+
+      res.status(200).json({
+        message: "2fa reset succcesful"
+      })
+    }
+    catch (err) {
+      res.status(500).json({
+        message: "some issue occured",
+        error: err
+      }
+      )
+    }
   }
 }
 

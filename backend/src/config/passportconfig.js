@@ -30,11 +30,13 @@ passport.use(
 
 
 passport.serializeUser((user, done) => {
+    console.log("We are inside sereialize user")
     done(null, user._id)
 })
 
 
 passport.deserializeUser(async (id, done) => {
+     console.log("We are inside desereialize user")
     try {
         const user = await User.findById(id).select("-password");
         done(null, user);
