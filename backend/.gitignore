@@ -1,0 +1,67 @@
+# Ignore node_modules at any directory level
+**/node_modules/
+
+# Ignore .env files at any directory level
+**/.env
+
+# Explicitly allow .env.sample files
+!**/.env.sample
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Dependency lock files (optional, uncomment if you want to ignore them)
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+# Build outputs
+dist/
+build/
+coverage/
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# IDE and editor files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Testing and coverage
+coverage/
+.nyc_output/
+
+# Environment-specific files
+.env.local
+.env.development
+.env.test
+.env.production
+
+# Dependency directories
+node_modules/
+
+# Other common ignores
+*.pid
+*.seed
+*.pid.lock
+*.cache
+.cache/
+public/
+dist-ssr/
+*.local
+
+# Production-specific ignores
+pm2.json
+*.pem
